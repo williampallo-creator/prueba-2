@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Control LED ESP32 BLE</title>
+<style>
+  body { font-family: Arial; text-align: center; background: #f2f2f2; }
+  button { padding: 15px 30px; font-size: 18px; margin: 10px; }
+  #status { font-weight: bold; color: red; }
+</style>
+</head>
+<body>
+
+<h1>Control LED ESP32 BLE</h1>
+
+<p id="status">❌ No conectado</p>
+
+<button onclick="connectBLE()">🔵 Conectar Bluetooth</button><br><br>
+<button onclick="sendCmd('ON')">ENCENDER LED</button>
+<button onclick="sendCmd('OFF')">APAGAR LED</button>
+
+<script>
+let device = null;
+let server = null;
+let service = null;
+let characteristic = null;
+
+const SERVICE_UUID = '12345678-1234-1234-1234-1234567890ab';
+const CHAR_UUID    = 'abcd';
+
+async function connectBLE() {
+  try {
+    device = await navigator.bluetooth.requestDevice({
+      filters: [{ name: 'ESP32_LED_TEST' }],
+      optionalServices: [SERVICE_UUID]
+    });
+
+    server = await device.gatt.connect();
+    service = await server.getPrimaryService(SERVICE_UUID);
+    characteristic = await service.getCharacteristic(CHAR_UUID);
+
+    document.getElementById("status").innerText = "✅ Conectado a ESP32";
+    document.getElementById("status").style.color = "green";
+
+    console.log("Bluetooth conectado correctamente");
+
+  } catch (error) {
+    alert("Error al conectar BLE:\n" + error);
+    console.error(error);
+  }
+}
+
+function sendCmd(cmd) {
+  if (!characteristic) {
+    alert("❌ Primero conecte el Bluetooth desde el botón");
+    return;
+  }
+
+  const encoder = new TextEncoder();
+  characteristic.writeValue(encoder.encode(cmd));
+  console.log("Comando enviado:", cmd);
+}
+</script>
+
+</body>
+</html>
